@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>FreelanceHub — Connect. Build. Grow.</title>
+  <meta name="description" content="FreelanceHub is a two-sided freelance marketplace connecting clients with top freelancers for web development, design, data science, and more."/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    .hero { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; background: radial-gradient(ellipse at top, #1a1040 0%, #0a0e1a 70%); }
+    .hero-badge { display: inline-block; background: rgba(108,99,255,0.15); border: 1px solid rgba(108,99,255,0.3); color: var(--accent-light); padding: 0.35rem 1rem; border-radius: 100px; font-size: 0.8rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1.5rem; }
+    .hero h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; line-height: 1.1; margin-bottom: 1.25rem; background: linear-gradient(135deg, #fff 40%, var(--accent-light) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { font-size: 1.15rem; color: var(--text-secondary); max-width: 560px; margin: 0 auto 2.5rem; }
+    .hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; padding: 4rem 2rem; max-width: 1100px; margin: 0 auto; }
+    .feature-card { background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 1.75rem; text-align: center; transition: var(--transition); }
+    .feature-card:hover { background: var(--bg-card-hover); transform: translateY(-4px); }
+    .feature-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .feature-title { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .feature-desc { font-size: 0.85rem; color: var(--text-secondary); }
+    .demo-creds { background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 2rem; max-width: 500px; margin: 0 auto 4rem; text-align: center; }
+    .demo-creds h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; }
+    .cred-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--glass-border); font-size: 0.875rem; }
+    .cred-row:last-child { border-bottom: none; }
+    footer { text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.85rem; border-top: 1px solid var(--glass-border); }
+  </style>
+</head>
+<body>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">🚀 Full-Stack Freelance Marketplace</div>
+    <h1>Find Talent.<br/>Build Products.<br/>Grow Together.</h1>
+    <p>FreelanceHub connects clients with top freelancers for web development, design, data science, and more — with built-in contracts, escrow payments, and reviews.</p>
+    <div class="hero-btns">
+      <a href="pages/login.html" class="btn btn-primary btn-lg">Get Started Free</a>
+      <a href="pages/projects.html" class="btn btn-secondary btn-lg">Browse Projects</a>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features">
+    <div class="feature-card">
+      <div class="feature-icon">🔐</div>
+      <div class="feature-title">Secure Authentication</div>
+      <div class="feature-desc">JWT tokens + bcrypt password hashing. Role-based access for clients and freelancers.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📋</div>
+      <div class="feature-title">Project Management</div>
+      <div class="feature-desc">Post projects, set budgets, deadlines and categories. Full CRUD with search and filtering.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💰</div>
+      <div class="feature-title">Bidding System</div>
+      <div class="feature-desc">Freelancers submit competitive bids. Clients shortlist and hire with one click.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🤝</div>
+      <div class="feature-title">Smart Contracts</div>
+      <div class="feature-desc">Automatic contract creation when a freelancer is hired. One freelancer per project.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💬</div>
+      <div class="feature-title">Real-time Messaging</div>
+      <div class="feature-desc">Direct messaging between clients and freelancers with conversation threading.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💳</div>
+      <div class="feature-title">Escrow Payments</div>
+      <div class="feature-desc">Mock escrow system — deposit before work starts, release after completion.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⭐</div>
+      <div class="feature-title">Review System</div>
+      <div class="feature-desc">Mutual reviews after project completion. Auto-calculated average ratings.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔍</div>
+      <div class="feature-title">Smart Search</div>
+      <div class="feature-desc">MongoDB-powered search with keyword, category, budget filters, and sorting.</div>
+    </div>
+  </section>
+
+  <!-- DEMO CREDENTIALS -->
+  <div class="demo-creds">
+    <h3>🧪 Try Demo Accounts</h3>
+    <p class="text-muted text-sm mb-md">All accounts use password: <strong>password123</strong></p>
+    <div class="cred-row"><span>👔 Client (Alice)</span><span style="color:var(--accent-light)">alice@test.com</span></div>
+    <div class="cred-row"><span>👔 Client (Bob)</span><span style="color:var(--accent-light)">bob@test.com</span></div>
+    <div class="cred-row"><span>💻 Freelancer (Charlie)</span><span style="color:var(--accent-light)">charlie@test.com</span></div>
+    <div class="cred-row"><span>💻 Freelancer (Diana)</span><span style="color:var(--accent-light)">diana@test.com</span></div>
+    <div class="cred-row"><span>💻 Freelancer (Eve)</span><span style="color:var(--accent-light)">eve@test.com</span></div>
+    <a href="pages/login.html" class="btn btn-primary btn-full mt-md">Login Now →</a>
+  </div>
+
+  <footer>
+    <p>Built with ❤️ using Flask · MongoDB · JWT · Vanilla JS · CSS Glassmorphism</p>
+    <p class="mt-sm">FreelanceHub © 2025 — Full-Stack Freelance Marketplace</p>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script>
+    // If already logged in, redirect to dashboard
+    if (isLoggedIn()) {
+      document.querySelector('.hero-btns').innerHTML +=
+        `<a href="pages/dashboard.html" class="btn btn-success btn-lg" style="animation:pulse 2s infinite;">Go to Dashboard →</a>`;
+    }
+  </script>
+</body>
+</html>

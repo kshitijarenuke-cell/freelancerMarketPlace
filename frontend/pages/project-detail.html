@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Project Detail — FreelanceHub</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🚀</div><span>FreelanceHub</span></div>
+    <span class="nav-section-label">Navigation</span>
+    <button class="nav-link" onclick="window.location.href='dashboard.html'"><span class="nav-icon">🏠</span> Dashboard</button>
+    <button class="nav-link active" onclick="window.location.href='projects.html'"><span class="nav-icon">🔍</span> Browse Projects</button>
+    <button class="nav-link" data-role="client" onclick="window.location.href='post-project.html'"><span class="nav-icon">➕</span> Post Project</button>
+    <button class="nav-link" onclick="window.location.href='messages.html'"><span class="nav-icon">💬</span> Messages</button>
+    <button class="nav-link" onclick="window.location.href='profile.html'"><span class="nav-icon">👤</span> My Profile</button>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="sidebar-avatar">?</div>
+        <div class="user-info"><div class="user-name" id="sidebar-user-name">…</div><div class="user-role" id="sidebar-user-role">—</div></div>
+      </div>
+      <button class="nav-link mt-sm" onclick="logout()" style="color:var(--danger);"><span class="nav-icon">🚪</span> Logout</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <button class="btn btn-secondary btn-sm" onclick="history.back()">← Back</button>
+      <span class="topbar-title">Project Detail</span>
+      <div></div>
+    </header>
+    <div class="page-content" style="max-width:800px;">
+      <!-- Project Info -->
+      <div id="project-detail" class="card mb-md">
+        <div class="skeleton" style="height:28px;width:60%;margin-bottom:12px;"></div>
+        <div class="skeleton" style="height:80px;margin-bottom:12px;"></div>
+        <div class="skeleton" style="height:20px;width:40%;"></div>
+      </div>
+
+      <!-- Freelancer: Bid Form -->
+      <div id="bid-section" class="card mb-md hidden">
+        <h3 class="card-title">💼 Submit Your Bid</h3>
+        <form id="bid-form">
+          <div class="form-group">
+            <label class="form-label">Proposal</label>
+            <textarea id="bid-proposal" class="form-control" rows="4" placeholder="Explain your approach, relevant experience, and why you're the best fit…" required></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Bid Amount (₹)</label>
+              <input id="bid-amount" type="number" class="form-control" placeholder="Your price" required min="1"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Timeline</label>
+              <input id="bid-timeline" class="form-control" placeholder="e.g. 10 days" required/>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="bid-btn">Submit Bid</button>
+        </form>
+      </div>
+
+      <!-- Client: Bids List -->
+      <div id="bids-section" class="hidden">
+        <div class="section-header">
+          <h2 class="section-title">📬 Bids Received</h2>
+          <span id="bids-count" class="text-muted text-sm"></span>
+        </div>
+        <div id="bids-list"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Hire Confirm Modal -->
+<div class="modal-overlay" id="hire-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🤝 Hire Freelancer</span>
+      <button class="modal-close" onclick="closeHireModal()">×</button>
+    </div>
+    <p id="hire-confirm-text" class="text-muted text-sm mb-md"></p>
+    <div class="flex gap-sm">
+      <button class="btn btn-success" id="hire-confirm-btn" onclick="confirmHire()">Confirm Hire</button>
+      <button class="btn btn-secondary" onclick="closeHireModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (!requireAuth()) void 0;
+  renderSidebarUser();
+  setupRoleNav();
+
+  const user = getCurrentUser();
+  const params = new URLSearchParams(location.search);
+  const projectId = params.get("id");
+  let selectedBidId = null;
+
+  if (!projectId) window.location.href = "projects.html";
+
+  async function loadProject() {
+    try {
+      const data = await api.get(`/projects/${projectId}`);
+      const p = data.project;
+      renderProject(p);
+      // Show bid form for freelancers on open projects
+      if (user.role === "freelancer" && p.status === "open") {
+        document.getElementById("bid-section").classList.remove("hidden");
+      }
+      // Show bids for client who owns this project
+      if (user.role === "client" && p.client_id === user.user_id) {
+        document.getElementById("bids-section").classList.remove("hidden");
+        loadBids();
+      }
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  function renderProject(p) {
+    document.title = p.title + " — FreelanceHub";
+    document.getElementById("project-detail").innerHTML = `
+      <div class="project-card-header mb-md">
+        <h1 class="project-title" style="font-size:1.4rem;">${p.title}</h1>
+        <div class="project-budget" style="font-size:1.4rem;">${formatMoney(p.budget)}</div>
+      </div>
+      <p style="color:var(--text-secondary);margin-bottom:1.25rem;line-height:1.7;">${p.description}</p>
+      <div class="project-meta">
+        ${statusBadge(p.status)}
+        ${categoryBadge(p.category)}
+        <span class="text-sm text-muted">📅 Deadline: ${formatDate(p.deadline)}</span>
+        <span class="text-sm text-muted">👤 Posted by: ${p.client_name || "Unknown"}</span>
+        <span class="text-sm text-muted">📆 ${formatDate(p.created_at)}</span>
+      </div>
+    `;
+  }
+
+  async function loadBids() {
+    try {
+      const data = await api.get(`/projects/${projectId}/bids`);
+      const bids = data.bids || [];
+      document.getElementById("bids-count").textContent = `${bids.length} bid${bids.length !== 1 ? "s" : ""}`;
+      const el = document.getElementById("bids-list");
+      if (!bids.length) {
+        el.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-desc">No bids yet.</div></div>`;
+        return;
+      }
+      el.innerHTML = bids.map(b => `
+        <div class="bid-card mb-md">
+          <div class="bid-header">
+            <div>
+              <div class="bid-freelancer">👤 ${b.freelancer_name}
+                <span class="stars" style="font-size:0.85rem;"> ⭐ ${b.freelancer_rating}</span>
+              </div>
+              <div class="text-xs text-muted">${(b.freelancer_skills || []).join(", ")}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="bid-amount">${formatMoney(b.bid_amount)}</div>
+              <div class="text-xs text-muted">⏱ ${b.timeline}</div>
+              <div class="mt-sm">${statusBadge(b.status)}</div>
+            </div>
+          </div>
+          <p class="bid-proposal">${b.proposal_text}</p>
+          <div class="bid-actions">
+            ${b.status === "pending" || b.status === "shortlisted"
+              ? `<button class="btn btn-success btn-sm" onclick="openHireModal('${b.bid_id}','${b.freelancer_name}',${b.bid_amount})">🤝 Hire</button>
+                 <button class="btn btn-outline btn-sm" onclick="shortlistBid('${b.bid_id}', this)">⭐ Shortlist</button>`
+              : ""}
+            <button class="btn btn-secondary btn-sm" onclick="window.location.href='messages.html'">💬 Message</button>
+          </div>
+        </div>
+      `).join("");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function shortlistBid(bidId, btn) {
+    btn.disabled = true;
+    try {
+      await api.put(`/bids/${bidId}/shortlist`, {});
+      showToast("Bid shortlisted!", "info");
+      loadBids();
+    } catch (err) {
+      showToast(err.message, "error");
+      btn.disabled = false;
+    }
+  }
+
+  function openHireModal(bidId, name, amount) {
+    selectedBidId = bidId;
+    document.getElementById("hire-confirm-text").innerHTML =
+      `You are about to hire <strong>${name}</strong> for <strong>${formatMoney(amount)}</strong>. This will create a contract and mark the project as in-progress.`;
+    document.getElementById("hire-modal").classList.add("active");
+  }
+
+  function closeHireModal() {
+    document.getElementById("hire-modal").classList.remove("active");
+    selectedBidId = null;
+  }
+
+  async function confirmHire() {
+    const btn = document.getElementById("hire-confirm-btn");
+    btn.disabled = true; btn.textContent = "Hiring…";
+    try {
+      const data = await api.post("/hire", { bid_id: selectedBidId });
+      showToast("Freelancer hired! Contract created.", "success");
+      closeHireModal();
+      loadProject();
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      btn.disabled = false; btn.textContent = "Confirm Hire";
+    }
+  }
+
+  // Submit bid (freelancer)
+  document.getElementById("bid-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("bid-btn");
+    btn.disabled = true; btn.textContent = "Submitting…";
+    try {
+      await api.post("/bids", {
+        project_id:    projectId,
+        proposal_text: document.getElementById("bid-proposal").value,
+        bid_amount:    parseFloat(document.getElementById("bid-amount").value),
+        timeline:      document.getElementById("bid-timeline").value
+      });
+      showToast("Bid submitted successfully!", "success");
+      document.getElementById("bid-section").innerHTML = `<div class="card"><p class="text-success font-bold">✅ Your bid has been submitted! The client will review it.</p></div>`;
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      btn.disabled = false; btn.textContent = "Submit Bid";
+    }
+  });
+
+  window.shortlistBid   = shortlistBid;
+  window.openHireModal  = openHireModal;
+  window.closeHireModal = closeHireModal;
+  window.confirmHire    = confirmHire;
+
+  loadProject();
+</script>
+</body>
+</html>

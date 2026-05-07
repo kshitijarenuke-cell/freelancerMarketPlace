@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — FreelanceHub</title>
+  <meta name="description" content="Your FreelanceHub dashboard — manage projects, bids, and contracts."/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🚀</div>
+      <span>FreelanceHub</span>
+    </div>
+    <span class="nav-section-label">Navigation</span>
+    <button class="nav-link active" data-page="dashboard" onclick="goto('dashboard.html')">
+      <span class="nav-icon">🏠</span> Dashboard
+    </button>
+    <button class="nav-link" data-page="projects" onclick="goto('projects.html')">
+      <span class="nav-icon">🔍</span> Browse Projects
+    </button>
+    <button class="nav-link" data-page="post-project" data-role="client" onclick="goto('post-project.html')">
+      <span class="nav-icon">➕</span> Post Project
+    </button>
+    <button class="nav-link" data-page="messages" onclick="goto('messages.html')">
+      <span class="nav-icon">💬</span> Messages
+    </button>
+    <button class="nav-link" data-page="profile" onclick="goto('profile.html')">
+      <span class="nav-icon">👤</span> My Profile
+    </button>
+
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="sidebar-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebar-user-name">Loading…</div>
+          <div class="user-role" id="sidebar-user-role">—</div>
+        </div>
+      </div>
+      <button class="nav-link mt-sm" onclick="logout()" style="color:var(--danger);">
+        <span class="nav-icon">🚪</span> Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <header class="topbar">
+      <span class="topbar-title" id="page-title">Dashboard</span>
+      <div class="topbar-actions">
+        <span id="greeting" style="color:var(--text-secondary);font-size:0.875rem;"></span>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- Stats Row -->
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card skeleton" style="height:90px;"></div>
+        <div class="stat-card skeleton" style="height:90px;"></div>
+        <div class="stat-card skeleton" style="height:90px;"></div>
+        <div class="stat-card skeleton" style="height:90px;"></div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="section-header">
+        <h2 class="section-title" id="recent-title">Recent Projects</h2>
+        <button class="btn btn-outline btn-sm" onclick="goto('projects.html')">View All →</button>
+      </div>
+      <div id="recent-list" class="projects-grid">
+        <div class="project-card skeleton" style="height:160px;"></div>
+        <div class="project-card skeleton" style="height:160px;"></div>
+        <div class="project-card skeleton" style="height:160px;"></div>
+      </div>
+
+      <!-- Contracts Section -->
+      <div class="section-header mt-lg">
+        <h2 class="section-title">Active Contracts</h2>
+      </div>
+      <div id="contracts-list"></div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (!requireAuth()) void 0;
+
+  const user = getCurrentUser();
+
+  // Setup UI
+  renderSidebarUser();
+  setupRoleNav();
+  function goto(page) { window.location.href = page; }
+
+  // Greeting
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+  document.getElementById("greeting").textContent = `${greet}, ${user.name}! 👋`;
+
+  async function loadDashboard() {
+    try {
+      if (user.role === "client") {
+        await loadClientDashboard();
+      } else {
+        await loadFreelancerDashboard();
+      }
+      await loadContracts();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function loadClientDashboard() {
+    const data = await api.get("/projects/mine");
+    const projects = data.projects || [];
+
+    // Stats
+    const open = projects.filter(p => p.status === "open").length;
+    const inProg = projects.filter(p => p.status === "in-progress").length;
+    const done = projects.filter(p => p.status === "completed").length;
+
+    document.getElementById("stats-grid").innerHTML = `
+      <div class="stat-card"><div class="stat-value">${projects.length}</div><div class="stat-label">Total Projects</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--success)">${open}</div><div class="stat-label">Open</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--warning)">${inProg}</div><div class="stat-label">In Progress</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--accent-light)">${done}</div><div class="stat-label">Completed</div></div>
+    `;
+
+    document.getElementById("recent-title").textContent = "My Projects";
+    renderProjectCards(projects.slice(0, 6), "recent-list");
+  }
+
+  async function loadFreelancerDashboard() {
+    const data = await api.get("/projects?sort=latest");
+    const projects = (data.projects || []).filter(p => p.status === "open");
+
+    document.getElementById("stats-grid").innerHTML = `
+      <div class="stat-card"><div class="stat-value">${projects.length}</div><div class="stat-label">Open Projects</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--warning)">⭐ ${user.rating || 0}</div><div class="stat-label">My Rating</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--success)">✓</div><div class="stat-label">Active</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--accent-light)">∞</div><div class="stat-label">Opportunities</div></div>
+    `;
+
+    document.getElementById("recent-title").textContent = "Latest Open Projects";
+    renderProjectCards(projects.slice(0, 6), "recent-list");
+  }
+
+  async function loadContracts() {
+    const data = await api.get("/contracts");
+    const contracts = data.contracts || [];
+    const active = contracts.filter(c => c.status === "active");
+    const el = document.getElementById("contracts-list");
+
+    if (!active.length) {
+      el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p class="empty-desc">No active contracts yet.</p></div>`;
+      return;
+    }
+
+    el.innerHTML = active.map(c => `
+      <div class="card mb-md">
+        <div class="flex justify-between items-center">
+          <div>
+            <div class="font-bold">Contract #${c.contract_id.slice(0,8)}…</div>
+            <div class="text-sm text-muted">Agreed: ${formatMoney(c.agreed_amount)} · ${statusBadge(c.status)}</div>
+          </div>
+          <div class="flex gap-sm">
+            ${user.role === "client" ? `<button class="btn btn-success btn-sm" onclick="openPaymentModal('${c.contract_id}', ${c.agreed_amount})">💰 Pay</button>` : ""}
+            <button class="btn btn-outline btn-sm" onclick="goto('messages.html')">💬 Message</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function renderProjectCards(projects, containerId) {
+    const el = document.getElementById(containerId);
+    if (!projects.length) {
+      el.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📂</div><p class="empty-title">No projects yet</p><p class="empty-desc">${user.role === "client" ? 'Post your first project!' : 'Browse open projects to get started.'}</p></div>`;
+      return;
+    }
+    el.innerHTML = projects.map(p => `
+      <div class="project-card" onclick="goto('project-detail.html?id=${p.project_id}')">
+        <div class="project-card-header">
+          <div class="project-title">${p.title}</div>
+          <div class="project-budget">${formatMoney(p.budget)}</div>
+        </div>
+        <p class="project-desc">${p.description}</p>
+        <div class="project-meta">
+          ${statusBadge(p.status)}
+          ${categoryBadge(p.category)}
+          <span class="text-xs text-muted">📅 ${formatDate(p.deadline)}</span>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // Payment Modal
+  function openPaymentModal(contractId, amount) {
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay active";
+    overlay.innerHTML = `
+      <div class="modal">
+        <div class="modal-header">
+          <span class="modal-title">💰 Escrow Payment</span>
+          <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">×</button>
+        </div>
+        <p class="text-muted text-sm mb-md">Deposit ${formatMoney(amount)} into escrow to begin work. Release after completion.</p>
+        <div id="pay-action">
+          <button class="btn btn-primary btn-full" onclick="depositPayment('${contractId}', ${amount}, this)">Deposit ${formatMoney(amount)} to Escrow</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+  }
+
+  async function depositPayment(contractId, amount, btn) {
+    btn.disabled = true; btn.textContent = "Processing…";
+    try {
+      const data = await api.post("/payment/deposit", { contract_id: contractId, amount });
+      document.getElementById("pay-action").innerHTML = `
+        <p class="text-success font-bold">✅ Deposited! Payment ID: ${data.payment_id.slice(0,12)}…</p>
+        <button class="btn btn-success btn-full mt-md" onclick="releasePayment('${data.payment_id}', this)">Release Payment to Freelancer</button>`;
+    } catch (err) {
+      showToast(err.message, "error");
+      btn.disabled = false; btn.textContent = "Retry";
+    }
+  }
+
+  async function releasePayment(paymentId, btn) {
+    btn.disabled = true; btn.textContent = "Releasing…";
+    try {
+      await api.post("/payment/release", { payment_id: paymentId });
+      showToast("Payment released! Project completed.", "success");
+      btn.closest(".modal-overlay").remove();
+      loadDashboard();
+    } catch (err) {
+      showToast(err.message, "error");
+      btn.disabled = false; btn.textContent = "Release Payment";
+    }
+  }
+
+  window.openPaymentModal = openPaymentModal;
+  window.depositPayment   = depositPayment;
+  window.releasePayment   = releasePayment;
+  window.goto             = goto;
+
+  loadDashboard();
+</script>
+</body>
+</html>

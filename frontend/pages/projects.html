@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Browse Projects — FreelanceHub</title>
+  <meta name="description" content="Search and filter freelance projects on FreelanceHub."/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🚀</div>
+      <span>FreelanceHub</span>
+    </div>
+    <span class="nav-section-label">Navigation</span>
+    <button class="nav-link" onclick="window.location.href='dashboard.html'"><span class="nav-icon">🏠</span> Dashboard</button>
+    <button class="nav-link active" onclick="window.location.href='projects.html'"><span class="nav-icon">🔍</span> Browse Projects</button>
+    <button class="nav-link" data-role="client" onclick="window.location.href='post-project.html'"><span class="nav-icon">➕</span> Post Project</button>
+    <button class="nav-link" onclick="window.location.href='messages.html'"><span class="nav-icon">💬</span> Messages</button>
+    <button class="nav-link" onclick="window.location.href='profile.html'"><span class="nav-icon">👤</span> My Profile</button>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="sidebar-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebar-user-name">Loading…</div>
+          <div class="user-role" id="sidebar-user-role">—</div>
+        </div>
+      </div>
+      <button class="nav-link mt-sm" onclick="logout()" style="color:var(--danger);"><span class="nav-icon">🚪</span> Logout</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <span class="topbar-title">Browse Projects</span>
+      <span id="result-count" style="font-size:0.85rem;color:var(--text-muted);"></span>
+    </header>
+
+    <div class="page-content">
+      <!-- Search & Filters -->
+      <div class="filters-row">
+        <div class="search-bar" style="flex:1;min-width:220px;">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Search projects…" oninput="debounceSearch()"/>
+        </div>
+        <select class="form-control" id="filter-category" onchange="loadProjects()" style="width:160px;">
+          <option value="">All Categories</option>
+          <option>Web Development</option>
+          <option>Design</option>
+          <option>Data Science</option>
+          <option>Mobile Apps</option>
+          <option>Writing</option>
+          <option>Marketing</option>
+          <option>Other</option>
+        </select>
+        <input type="number" class="form-control" id="filter-min" placeholder="Min ₹" oninput="debounceSearch()" style="width:100px;"/>
+        <input type="number" class="form-control" id="filter-max" placeholder="Max ₹" oninput="debounceSearch()" style="width:100px;"/>
+        <select class="form-control" id="filter-sort" onchange="loadProjects()" style="width:140px;">
+          <option value="latest">Latest First</option>
+          <option value="budget">Highest Budget</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="clearFilters()">Clear</button>
+      </div>
+
+      <!-- Projects Grid -->
+      <div class="projects-grid" id="projects-grid">
+        <!-- Skeleton loaders -->
+        ${[1,2,3,4,5,6].map(() => '<div class="project-card skeleton" style="height:170px;"></div>').join("")}
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- BID MODAL -->
+<div class="modal-overlay" id="bid-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Submit a Bid</span>
+      <button class="modal-close" onclick="closeBidModal()">×</button>
+    </div>
+    <div id="bid-project-info" class="mb-md text-sm text-muted"></div>
+    <form id="bid-form">
+      <div class="form-group">
+        <label class="form-label">Your Proposal</label>
+        <textarea id="bid-proposal" class="form-control" rows="4" placeholder="Describe your approach, experience, and why you're the best fit…" required></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Bid Amount (₹)</label>
+          <input id="bid-amount" type="number" class="form-control" placeholder="e.g. 25000" required min="1"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Timeline</label>
+          <input id="bid-timeline" type="text" class="form-control" placeholder="e.g. 7 days" required/>
+        </div>
+      </div>
+      <input type="hidden" id="bid-project-id"/>
+      <button type="submit" class="btn btn-primary btn-full" id="bid-submit-btn">Submit Bid</button>
+    </form>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (!requireAuth()) void 0;
+  renderSidebarUser();
+  setupRoleNav();
+
+  const user = getCurrentUser();
+  let searchTimer;
+
+  function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadProjects, 400);
+  }
+
+  function clearFilters() {
+    document.getElementById("search-input").value = "";
+    document.getElementById("filter-category").value = "";
+    document.getElementById("filter-min").value = "";
+    document.getElementById("filter-max").value = "";
+    document.getElementById("filter-sort").value = "latest";
+    loadProjects();
+  }
+
+  async function loadProjects() {
+    const q        = document.getElementById("search-input").value.trim();
+    const category = document.getElementById("filter-category").value;
+    const minB     = document.getElementById("filter-min").value;
+    const maxB     = document.getElementById("filter-max").value;
+    const sort     = document.getElementById("filter-sort").value;
+
+    const params = new URLSearchParams();
+    if (q)        params.set("q", q);
+    if (category) params.set("category", category);
+    if (minB)     params.set("min_budget", minB);
+    if (maxB)     params.set("max_budget", maxB);
+    params.set("sort", sort);
+
+    try {
+      const data = await api.get(`/projects?${params}`);
+      const projects = data.projects || [];
+      document.getElementById("result-count").textContent = `${projects.length} project${projects.length !== 1 ? "s" : ""} found`;
+      renderProjects(projects);
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  function renderProjects(projects) {
+    const grid = document.getElementById("projects-grid");
+    if (!projects.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-title">No projects found</div>
+        <div class="empty-desc">Try different keywords or clear filters</div>
+      </div>`;
+      return;
+    }
+    grid.innerHTML = projects.map(p => `
+      <div class="project-card" onclick="viewProject('${p.project_id}')">
+        <div class="project-card-header">
+          <div class="project-title">${p.title}</div>
+          <div class="project-budget">${formatMoney(p.budget)}</div>
+        </div>
+        <p class="project-desc">${p.description}</p>
+        <div class="project-meta">
+          ${statusBadge(p.status)}
+          ${categoryBadge(p.category)}
+          <span class="text-xs text-muted">📅 ${formatDate(p.deadline)}</span>
+          <span class="text-xs text-muted">👤 ${p.client_name || ""}</span>
+        </div>
+        <div class="flex gap-sm mt-sm">
+          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();viewProject('${p.project_id}')">View Details</button>
+          ${user.role === "freelancer" && p.status === "open"
+            ? `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openBidModal('${p.project_id}','${p.title}',${p.budget})">Place Bid</button>`
+            : ""}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function viewProject(id) {
+    window.location.href = `project-detail.html?id=${id}`;
+  }
+
+  // Bid Modal
+  function openBidModal(projectId, title, budget) {
+    if (!requireAuth()) return;
+    document.getElementById("bid-project-id").value = projectId;
+    document.getElementById("bid-project-info").innerHTML = `<strong>${title}</strong> — Budget: ${formatMoney(budget)}`;
+    document.getElementById("bid-amount").value = "";
+    document.getElementById("bid-proposal").value = "";
+    document.getElementById("bid-timeline").value = "";
+    document.getElementById("bid-modal").classList.add("active");
+  }
+
+  function closeBidModal() {
+    document.getElementById("bid-modal").classList.remove("active");
+  }
+
+  document.getElementById("bid-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("bid-submit-btn");
+    btn.disabled = true; btn.textContent = "Submitting…";
+    try {
+      await api.post("/bids", {
+        project_id:    document.getElementById("bid-project-id").value,
+        proposal_text: document.getElementById("bid-proposal").value,
+        bid_amount:    parseFloat(document.getElementById("bid-amount").value),
+        timeline:      document.getElementById("bid-timeline").value
+      });
+      showToast("Bid submitted successfully!", "success");
+      closeBidModal();
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      btn.disabled = false; btn.textContent = "Submit Bid";
+    }
+  });
+
+  window.openBidModal  = openBidModal;
+  window.closeBidModal = closeBidModal;
+  window.viewProject   = viewProject;
+
+  loadProjects();
+</script>
+</body>
+</html>

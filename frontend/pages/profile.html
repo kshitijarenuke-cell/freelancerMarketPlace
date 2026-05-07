@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>My Profile — FreelanceHub</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🚀</div><span>FreelanceHub</span></div>
+    <span class="nav-section-label">Navigation</span>
+    <button class="nav-link" onclick="window.location.href='dashboard.html'"><span class="nav-icon">🏠</span> Dashboard</button>
+    <button class="nav-link" onclick="window.location.href='projects.html'"><span class="nav-icon">🔍</span> Browse Projects</button>
+    <button class="nav-link" data-role="client" onclick="window.location.href='post-project.html'"><span class="nav-icon">➕</span> Post Project</button>
+    <button class="nav-link" onclick="window.location.href='messages.html'"><span class="nav-icon">💬</span> Messages</button>
+    <button class="nav-link active" onclick="window.location.href='profile.html'"><span class="nav-icon">👤</span> My Profile</button>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="sidebar-avatar">?</div>
+        <div class="user-info"><div class="user-name" id="sidebar-user-name">…</div><div class="user-role" id="sidebar-user-role">—</div></div>
+      </div>
+      <button class="nav-link mt-sm" onclick="logout()" style="color:var(--danger);"><span class="nav-icon">🚪</span> Logout</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <span class="topbar-title">My Profile</span>
+    </header>
+    <div class="page-content" style="max-width:720px;">
+
+      <!-- Profile Card -->
+      <div class="card mb-md" id="profile-card">
+        <div class="skeleton" style="height:80px;"></div>
+      </div>
+
+      <!-- Reviews -->
+      <div class="section-header mt-lg">
+        <h2 class="section-title">⭐ Reviews Received</h2>
+      </div>
+      <div id="reviews-list"></div>
+
+      <!-- Leave a Review Section (for completed contracts) -->
+      <div class="section-header mt-lg">
+        <h2 class="section-title">✏️ Leave a Review</h2>
+      </div>
+      <div class="card" id="review-form-section">
+        <form id="review-form">
+          <div class="form-group">
+            <label class="form-label">Contract ID</label>
+            <input id="rev-contract" class="form-control" placeholder="Paste contract_id…"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reviewee User ID</label>
+            <input id="rev-reviewee" class="form-control" placeholder="The user_id you want to review"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Rating (1–5)</label>
+            <div class="flex gap-sm" id="star-picker" style="font-size:1.75rem;cursor:pointer;">
+              <span onclick="setRating(1)">☆</span>
+              <span onclick="setRating(2)">☆</span>
+              <span onclick="setRating(3)">☆</span>
+              <span onclick="setRating(4)">☆</span>
+              <span onclick="setRating(5)">☆</span>
+            </div>
+            <input type="hidden" id="rev-rating" value="0"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Review</label>
+            <textarea id="rev-text" class="form-control" rows="3" placeholder="Share your experience…" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" id="rev-submit-btn">Submit Review</button>
+        </form>
+      </div>
+
+      <!-- Payment History -->
+      <div class="section-header mt-lg">
+        <h2 class="section-title">💳 Payment History</h2>
+      </div>
+      <div id="payments-list"></div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (!requireAuth()) void 0;
+  renderSidebarUser();
+  setupRoleNav();
+
+  const user = getCurrentUser();
+  let selectedRating = 0;
+
+  function setRating(val) {
+    selectedRating = val;
+    document.getElementById("rev-rating").value = val;
+    const stars = document.querySelectorAll("#star-picker span");
+    stars.forEach((s, i) => s.textContent = i < val ? "★" : "☆");
+  }
+
+  async function loadProfile() {
+    document.getElementById("profile-card").innerHTML = `
+      <div class="profile-header">
+        <div class="profile-avatar">${user.name.charAt(0).toUpperCase()}</div>
+        <div>
+          <div class="profile-name">${user.name}</div>
+          <div class="profile-role">${user.role}</div>
+          <div class="text-sm text-muted mt-sm">📧 ${user.email}</div>
+          <div class="text-sm mt-sm">⭐ Rating: <span class="stars">${"★".repeat(Math.round(user.rating || 0))}${"☆".repeat(5 - Math.round(user.rating || 0))}</span> <span class="text-muted">(${user.rating || 0}/5)</span></div>
+          <div class="profile-skills mt-sm" id="skills-display"></div>
+        </div>
+      </div>
+      <div class="text-sm text-muted mt-sm">
+        <strong>Your User ID</strong> (share with others to receive messages/reviews):<br/>
+        <code style="background:rgba(255,255,255,0.05);padding:0.3rem 0.6rem;border-radius:4px;font-size:0.8rem;user-select:all;">${user.user_id}</code>
+      </div>
+    `;
+  }
+
+  async function loadReviews() {
+    try {
+      const data = await api.get(`/reviews/${user.user_id}`);
+      const reviews = data.reviews || [];
+      const el = document.getElementById("reviews-list");
+      if (!reviews.length) {
+        el.innerHTML = `<div class="empty-state"><div class="empty-icon">⭐</div><div class="empty-desc">No reviews yet.</div></div>`;
+        return;
+      }
+      el.innerHTML = reviews.map(r => `
+        <div class="review-card">
+          <div class="review-header">
+            <div class="reviewer-name">👤 ${r.reviewer_name}</div>
+            <div class="stars">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div>
+          </div>
+          <p class="review-text">"${r.review_text}"</p>
+          <div class="text-xs text-muted mt-sm">${formatDate(r.created_at)}</div>
+        </div>
+      `).join("");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function loadPayments() {
+    try {
+      const data = await api.get("/payments");
+      const payments = data.payments || [];
+      const el = document.getElementById("payments-list");
+      if (!payments.length) {
+        el.innerHTML = `<div class="empty-state"><div class="empty-icon">💳</div><div class="empty-desc">No payments yet.</div></div>`;
+        return;
+      }
+      el.innerHTML = payments.map(p => `
+        <div class="card mb-md flex justify-between items-center">
+          <div>
+            <div class="font-bold">${formatMoney(p.amount)}</div>
+            <div class="text-sm text-muted">Contract: ${p.contract_id.slice(0,12)}…</div>
+            <div class="text-xs text-muted">${formatDate(p.created_at)}</div>
+          </div>
+          <div>${statusBadge(p.status)}</div>
+        </div>
+      `).join("");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  document.getElementById("review-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (selectedRating === 0) { showToast("Please select a rating.", "error"); return; }
+    const btn = document.getElementById("rev-submit-btn");
+    btn.disabled = true; btn.textContent = "Submitting…";
+    try {
+      await api.post("/reviews", {
+        contract_id:  document.getElementById("rev-contract").value.trim(),
+        reviewee_id:  document.getElementById("rev-reviewee").value.trim(),
+        rating:       selectedRating,
+        review_text:  document.getElementById("rev-text").value.trim()
+      });
+      showToast("Review submitted!", "success");
+      document.getElementById("review-form").reset();
+      setRating(0);
+      loadReviews();
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      btn.disabled = false; btn.textContent = "Submit Review";
+    }
+  });
+
+  window.setRating = setRating;
+  loadProfile();
+  loadReviews();
+  loadPayments();
+</script>
+</body>
+</html>
